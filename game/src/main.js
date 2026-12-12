@@ -371,7 +371,7 @@ function stageShot(kind) {
     c.enemies[0].intent = { kind: 'atk', label: '⚔ 8', amount: 8, text: 'Attacks for 8' };
     c.enemies[1].name = 'Drowned Wisp'; c.enemies[1].shape = 'wisp'; c.enemies[1].hue = 262;
     c.enemies[1].hp = 24; c.enemies[1].maxHp = 24; c.enemies[1].block = 0;
-    c.enemies[1].intent = { kind: 'brine', label: '♒ 2', amount: 2, text: 'Applies 2 Brine to you' };
+    c.enemies[1].intent = { kind: 'brine', label: '♒ 2 Brine', amount: 2, text: 'Applies 2 Brine to you' };
     c.turn = 2;
     c.block = 5;
     c.discardPile = [makeCardInstance({ id: 'jab' }), makeCardInstance({ id: 'guard' }), makeCardInstance({ id: 'dart' })];

@@ -23,6 +23,7 @@ export function cardDef(instance) {
   if (up.exposed) up.exposed += 1;
   if (up.dimmed) up.dimmed += 1;
   if (up.gold) up.gold += 10;
+  if (up.draw) up.draw += 1; // Kindle+ and friends draw one more
   // Rewrite every printed number by the keyword that follows it, so the
   // card text always matches the upgraded effect exactly.
   up.text = base.text
@@ -35,6 +36,7 @@ export function cardDef(instance) {
     .replace(/Heal (\d+)/g, (m, n) => `Heal ${Number(n) + 3}`)
     .replace(/(\d+) gold/g, (m, n) => `${Number(n) + 10} gold`)
     .replace(/min (\d+)/g, (m, n) => `min ${Number(n) + 3}`)
+    .replace(/Draw (\d+)/g, (m, n) => `Draw ${Number(n) + 1}`)
     + ' (Upgraded)';
   return up;
 }
@@ -55,10 +57,10 @@ export function intentOf(enemy) {
   const [kind, a, b] = enemy.pattern[enemy.step % enemy.pattern.length];
   if (kind === 'atk') return { kind, label: `⚔ ${a + enemy.bright}`, amount: a + enemy.bright, text: `Attacks for ${a + enemy.bright}` };
   if (kind === 'multi') return { kind, label: `⚔ ${a + enemy.bright}×${b}`, amount: a + enemy.bright, hits: b, text: `Attacks ${b} times for ${a + enemy.bright}` };
-  if (kind === 'block') return { kind, label: `⛨ ${a}`, amount: a, text: `Gains ${a} Block` };
-  if (kind === 'buff') return { kind, label: `☀ +${a}`, amount: a, text: `Gains ${a} Bright (more damage)` };
-  if (kind === 'debuff') return { kind, label: `☂ ${a}`, amount: a, text: `Dims you for ${a} turn(s)` };
-  if (kind === 'brine') return { kind, label: `♒ ${a}`, amount: a, text: `Applies ${a} Brine to you` };
+  if (kind === 'block') return { kind, label: `⛨ ${a} Block`, amount: a, text: `Gains ${a} Block` };
+  if (kind === 'buff') return { kind, label: `☀ +${a} Bright`, amount: a, text: `Gains ${a} Bright (more damage)` };
+  if (kind === 'debuff') return { kind, label: `☂ ${a} Dimmed`, amount: a, text: `Dims you for ${a} turn(s)` };
+  if (kind === 'brine') return { kind, label: `♒ ${a} Brine`, amount: a, text: `Applies ${a} Brine to you` };
   return { kind, label: '?', amount: 0, text: 'Unknown' };
 }
 
@@ -110,14 +112,16 @@ export function beginPlayerTurn(run, first = false) {
     c.log.push(`Brine stings you for ${c.brine}.`);
     c.brine -= 1;
   }
+  checkCombatEnd(run);
+  if (c.over) return;
   if (!first) c.block = 0;
   c.energy = c.maxEnergy + (first && run.relics.includes('emberwick') ? 1 : 0);
   let draw = 5 + c.drawNextBonus;
   c.drawNextBonus = 0;
   if (first && run.relics.includes('tideChart')) draw += 1;
   drawCards(run, draw);
-  if (c.dimmed > 0) c.dimmed -= 1;
-  if (c.exposed > 0) c.exposed -= 1;
+  // Dimmed/Exposed on you tick down at the start of endTurn instead,
+  // so a 1-turn debuff covers your whole turn.
 }
 
 export function damagePlayer(run, amount, ignoreBlock = false) {
@@ -237,6 +241,8 @@ export function endTurn(run) {
   const c = run.combat;
   const events = [];
   if (!c || c.over) return events;
+  if (c.dimmed > 0) c.dimmed -= 1;
+  if (c.exposed > 0) c.exposed -= 1;
   c.discardPile.push(...c.hand);
   c.hand = [];
 
@@ -247,8 +253,8 @@ export function endTurn(run) {
       events.push({ type: 'hit', targetUid: enemy.uid, amount: dealt, brine: true });
       enemy.brine -= 1;
     }
-    if (enemy.exposed > 0) enemy.exposed -= 1;
-    if (enemy.dimmed > 0) enemy.dimmed -= 1;
+    // Exposed/Dimmed tick after the enemy acts (below), so a 1-turn
+    // debuff you applied covers the enemy's whole turn.
   }
   checkCombatEnd(run);
   if (c.over) return events;
@@ -281,6 +287,10 @@ export function endTurn(run) {
     }
     enemy.step += 1;
     enemy.intent = intentOf(enemy);
+  }
+  for (const enemy of c.enemies) {
+    if (enemy.exposed > 0) enemy.exposed -= 1;
+    if (enemy.dimmed > 0) enemy.dimmed -= 1;
   }
   checkCombatEnd(run);
   if (!c.over) beginPlayerTurn(run);

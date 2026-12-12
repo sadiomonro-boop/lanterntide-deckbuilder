@@ -74,7 +74,19 @@ export function renderHandbar(run, selectedUid) {
       ? 'Now click an enemy to strike — or click the card again to put it back.'
       : 'Click a card, then a target. Keys 1–5 select · Space ends turn.';
   } else {
-    $('hand').innerHTML = '';
+    const counts = new Map();
+    for (const entry of run.deck) {
+      const label = CARDS[entry.id].name + (entry.upgraded ? '+' : '');
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    const deckChips = [...counts.entries()]
+      .map(([label, n]) => `<span class="deck-chip">${esc(label)}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
+    const relicChips = run.relics
+      .map((id) => `<span class="deck-chip" title="${esc(RELICS[id].text)}">${RELICS[id].icon} ${esc(RELICS[id].name)}</span>`).join('');
+    $('hand').innerHTML = `<div class="hand-summary">
+      <div class="hand-summary-title">Your deck (${run.deck.length}) · Relics (${run.relics.length})</div>
+      ${deckChips}${relicChips}
+    </div>`;
     $('btn-end').disabled = true;
     const labels = {
       title: 'A new tide awaits', map: 'Choose your next room',
@@ -169,7 +181,8 @@ export function renderMap(run) {
     if (reachable.has(node.id)) classes.push('reachable');
     if (node.cleared) classes.push('visited');
     if (node.id === run.position) classes.push('current');
-    return `<button class="${classes.join(' ')}" data-node="${node.id}" style="left:${p.x}%;top:${p.y}%;color:${meta.color}" title="${meta.label}">${meta.icon}<span class="node-label">${meta.label}</span></button>`;
+    const you = node.id === run.position ? '<span class="you-label">YOU</span>' : '';
+    return `<button class="${classes.join(' ')}" data-node="${node.id}" style="left:${p.x}%;top:${p.y}%;color:${meta.color}" title="${meta.label}">${meta.icon}${you}<span class="node-label">${meta.label}</span></button>`;
   }).join('');
   const legend = ['fight', 'elite', 'rest', 'shop', 'event', 'boss']
     .map((t) => `<span style="color:${ROOM_META[t].color}">${ROOM_META[t].icon}</span> ${ROOM_META[t].label}`).join(' &nbsp;·&nbsp; ');
