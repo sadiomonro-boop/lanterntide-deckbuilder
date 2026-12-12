@@ -25,6 +25,8 @@ Or grade it the way the bounty does (Node 22, nothing to install):
 node main.ts /output
 ```
 
+Screenshots in `screenshots/` are real Chromium renders of the game: mid-combat cover, the branching map, a card reward choice, and the boss fight. Add `?seed=your-seed` to the URL to replay an exact run.
+
 Source layout — one clear job per file: `game/src/cards.js` (card/relic/enemy data), `game/src/state.js` (run + branching map), `game/src/combat.js` (turn engine), `game/src/ui.js` (screens), `game/src/art.js` (canvas art), `game/src/audio.js` (procedural sound), `game/src/rng.js` (seeded randomness), `game/src/main.js` (flow + input).
 
 ---
